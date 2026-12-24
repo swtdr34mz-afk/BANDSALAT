@@ -26,6 +26,7 @@ struct Tape : Engine {
     double ph[4] = {}; float walk = 0, walkTo = 0, drop = 0, dropTo = 0, dlp[2] = {}, age = -1, tone = -9, env = 0, speed = 100, last = 0; int dropN = 0, walkN = 0; unsigned rng = 1234567;
     float rnd() { rng = rng * 1664525u + 1013904223u; return (float)(rng >> 8) / 16777216.0f; }
     int latency() const override { return base + Over4::latency; }
+    double tail() const override { return 9; }          /* the hiss stays on the tape for a while after the music */
     void prepare(double r, int) override { sr = r; base = (int)(sr * 0.012); int n = 1; while (n < sr * 0.04) n <<= 1; mask = n - 1; for (auto &b : buf) b.assign((size_t)n, 0); for (auto &d : dry) d.prepare(latency()); for (auto *s : {&sMix, &sWow, &sFl, &sCr}) s->prepare(sr, 40); for (int c = 0; c < 2; c++) hs[c].hp(2500, 0.6, sr); reset(); }
     void reset() override { for (int c = 0; c < 2; c++) { std::fill(buf[c].begin(), buf[c].end(), 0.0f); dry[c].reset(); os[c].reset(); lp[c][0].reset(); lp[c][1].reset(); for (auto *f : {&hp[c], &bump[c], &tl[c], &th[c], &hs[c]}) f->reset(); dlp[c] = 0; } w = 0; for (auto &q : ph) q = 0; walk = walkTo = drop = dropTo = env = last = 0; dropN = walkN = 0; age = -1; tone = -9; rng = 1234567; for (auto *s : {&sMix, &sWow, &sFl, &sCr}) s->first = true; }
     void process(float *L, float *R, int n, const float *p, const Host &) override
